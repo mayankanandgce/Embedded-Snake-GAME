@@ -1,0 +1,79 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// 1. Snake body memory (max length 16)
+int snakeX[16];
+int snakeY[16];
+int length = 4;      // starting length
+int headX = 3;       // starting head column
+int headY = 0;       // starting head row (0 or 1)
+
+int applex = 10;
+int appley = 1;
+int score = 0;
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  pinMode(8, INPUT_PULLUP);
+  pinMode(9, INPUT_PULLUP);
+  randomSeed(analogRead(A0));
+
+  // 2. Place starting snake: (3,0), (2,0), (1,0), (0,0)
+  for (int k = 0; k < length; k++) {
+    snakeX[k] = 3 - k;
+    snakeY[k] = 0;
+  }
+}
+
+void loop() {
+  // Check buttons to change row of the HEAD only
+  if (digitalRead(8) == LOW && headY == 1) {
+    headY = 0;
+  }
+  if (digitalRead(9) == LOW && headY == 0) {
+    headY = 1;
+  }
+
+  // 3a. Erase ONLY the old tail
+  lcd.setCursor(snakeX[length - 1], snakeY[length - 1]);
+  lcd.print(" ");
+
+  // 3b. Shift every body segment to follow the one ahead of it
+  for (int k = length - 1; k > 0; k--) {
+    snakeX[k] = snakeX[k - 1];
+    snakeY[k] = snakeY[k - 1];
+  }
+
+  // 3c. Move the head forward (wrap around right edge)
+  headX++;
+  if (headX > 15) {
+    headX = 0;
+  }
+  snakeX[0] = headX;
+  snakeY[0] = headY;
+
+  // 3d. Check if head eats the apple
+  if (snakeX[0] == applex && snakeY[0] == appley) {
+    score++;
+    if (length < 16) {
+      length++; // Snake grows by 1!
+    }
+    applex = random(0, 16);
+    appley = random(0, 2);
+  }
+
+  // Draw the apple
+  lcd.setCursor(applex, appley);
+  lcd.print("O");
+
+  // Draw the snake
+  for (int k = 0; k < length; k++) {
+    lcd.setCursor(snakeX[k], snakeY[k]);
+    lcd.print("*");
+  }
+
+  delay(250);
+}
